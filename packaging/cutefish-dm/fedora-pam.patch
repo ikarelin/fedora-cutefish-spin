@@ -1,0 +1,140 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -49,9 +49,9 @@
+ install(TARGETS cutefish-dm-helper DESTINATION ${CMAKE_INSTALL_LIBEXECDIR})
+ install(PROGRAMS data/cutefish-dm-session DESTINATION ${CMAKE_INSTALL_LIBEXECDIR})
+ install(FILES data/cutefish-dm.service DESTINATION /usr/lib/systemd/system)
+-install(FILES data/cutefish-dm.pam DESTINATION ${CMAKE_INSTALL_FULL_SYSCONFDIR}/pam.d
++install(FILES data/cutefish-dm.pam DESTINATION /usr/lib/pam.d
+         RENAME cutefish-dm)
+-install(FILES data/cutefish-dm-greeter.pam DESTINATION ${CMAKE_INSTALL_FULL_SYSCONFDIR}/pam.d
++install(FILES data/cutefish-dm-greeter.pam DESTINATION /usr/lib/pam.d
+         RENAME cutefish-dm-greeter)
+ install(FILES data/org.cutefish.DisplayManager.conf
+         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/dbus-1/system.d)
+--- a/data/cutefish-dm.pam
++++ b/data/cutefish-dm.pam
+@@ -3,22 +3,23 @@
+ # Block login if they are globally disabled
+ auth    requisite       pam_nologin.so
+ auth    required        pam_succeed_if.so user != root quiet_success
+-@include common-auth
++auth    substack        password-auth
+ -auth   optional        pam_gnome_keyring.so
++auth    include         postlogin
+ 
+-@include common-account
++account required        pam_nologin.so
++account include         password-auth
+ 
+-# SELinux needs to be the first session rule, and to intervene last.
++# Follow Fedora's login stack: close first, establish the user context,
++# then run namespace and authselect session modules in that context.
+ session [success=ok ignore=ignore module_unknown=ignore default=bad] pam_selinux.so close
++session required        pam_loginuid.so
++session [success=ok ignore=ignore module_unknown=ignore default=bad] pam_selinux.so open
++session required        pam_namespace.so
+ session optional        pam_keyinit.so force revoke
+-session required        pam_limits.so
+-session required        pam_loginuid.so
+-@include common-session
+-session [success=ok ignore=ignore module_unknown=ignore default=bad] pam_selinux.so open
++session include         password-auth
+ -session optional       pam_gnome_keyring.so auto_start
++session include         postlogin
+ 
+-@include common-password
+-
+-# pam_env goes last: what it sets can affect the modules above.
+-session required        pam_env.so
+-session required        pam_env.so envfile=/etc/default/locale
++password include         password-auth
++-password optional      pam_gnome_keyring.so use_authtok
+--- a/data/cutefish-dm-greeter.pam
++++ b/data/cutefish-dm-greeter.pam
+@@ -3,16 +3,14 @@
+ # The login screen runs without authentication, as its own system user.
+ auth    required        pam_permit.so
+ 
+-@include common-account
++account include         system-auth
+ 
++# Match Fedora's login stack: close first, then establish the user context
++# before running the authselect session stack.
+ session [success=ok ignore=ignore module_unknown=ignore default=bad] pam_selinux.so close
++session required        pam_loginuid.so
++session [success=ok ignore=ignore module_unknown=ignore default=bad] pam_selinux.so open
+ session optional        pam_keyinit.so force revoke
+-session required        pam_limits.so
+-session required        pam_loginuid.so
+-@include common-session
+-session [success=ok ignore=ignore module_unknown=ignore default=bad] pam_selinux.so open
++session include         system-auth
+ 
+ password        required pam_deny.so
+-
+-session required        pam_env.so
+-session required        pam_env.so envfile=/etc/default/locale
+--- a/data/cutefish-dm.service
++++ b/data/cutefish-dm.service
+@@ -1,21 +1,27 @@
+ [Unit]
+ Description=Cutefish Display Manager
++Conflicts=gdm.service
++After=gdm.service
+ Conflicts=getty@tty1.service
+ After=getty@tty1.service systemd-user-sessions.service systemd-logind.service
+ # The login screen takes over plymouth's splash, as GDM does.
+ Conflicts=plymouth-quit.service
+ After=plymouth-quit.service plymouth-start.service
+ OnFailure=plymouth-quit.service
+ 
+ [Service]
+ ExecStart=/usr/bin/cutefish-dm
++RuntimeDirectory=cutefish-dm
++RuntimeDirectoryMode=0755
++StateDirectory=cutefish-dm
++StateDirectoryMode=0755
+ # The daemon ends the login screen and the session itself.
+ KillMode=mixed
+ # Its end takes the login screen and every session with it.
+ OOMScoreAdjust=-900
+ Restart=always
+ RestartSec=1s
+-EnvironmentFile=-/etc/default/locale
++EnvironmentFile=-/etc/locale.conf
+ 
+ [Install]
+ Alias=display-manager.service
+--- a/data/cutefish-dm-session
++++ b/data/cutefish-dm-session
+@@ -20,18 +20,26 @@
+ }
+ clear_cutefish_session
+ 
++systemctl --user import-environment DESKTOP_SESSION XDG_SESSION_DESKTOP XDG_CURRENT_DESKTOP
++systemctl --user start cutefish-session.target || exit 1
++cleanup_cutefish_session() {
++    systemctl --user start cutefish-session-shutdown.target >/dev/null 2>&1 || :
++    clear_cutefish_session
++}
++trap cleanup_cutefish_session EXIT
++
+ case $SHELL in
+   */bash|*/zsh)
+-    exec "$SHELL" --login -c 'exec "$@"' - "$@"
++    "$SHELL" --login -c 'exec "$@"' - "$@"
+     ;;
+   */fish)
+     [ -f /etc/profile ] && . /etc/profile
+     [ -f "$HOME/.profile" ] && . "$HOME/.profile"
+-    exec "$SHELL" --login -c 'exec $argv' "$@"
++    "$SHELL" --login -c 'exec $argv' "$@"
+     ;;
+   *)
+     [ -f /etc/profile ] && . /etc/profile
+     [ -f "$HOME/.profile" ] && . "$HOME/.profile"
+-    exec "$@"
++    "$@"
+     ;;
+ esac

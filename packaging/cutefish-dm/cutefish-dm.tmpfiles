@@ -1,0 +1,2 @@
+# Type Path                         Mode User             Group            Age Argument
+d      /var/lib/cutefish-greeter     0750 cutefish-greeter cutefish-greeter -   -

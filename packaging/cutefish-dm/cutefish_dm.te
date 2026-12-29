@@ -1,0 +1,8 @@
+policy_module(cutefish_dm, 1.0)
+
+# Reuse Fedora's existing X Display Manager domain.  No additional allow rules
+# are introduced: Fedora policy already authorizes xdm_t to select the normal
+# login context configured by PAM (including unconfined_t for workstation users).
+gen_require(`
+    type xdm_exec_t;
+')

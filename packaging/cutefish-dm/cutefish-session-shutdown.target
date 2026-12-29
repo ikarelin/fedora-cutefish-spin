@@ -1,0 +1,7 @@
+[Unit]
+Description=Cutefish graphical session shutdown
+DefaultDependencies=no
+RefuseManualStart=no
+RefuseManualStop=yes
+Conflicts=graphical-session.target graphical-session-pre.target
+After=graphical-session.target graphical-session-pre.target

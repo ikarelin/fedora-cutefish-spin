@@ -1,0 +1,2 @@
+# Type Name             ID   GECOS                         Home                      Shell
+u      cutefish-greeter  -    "Cutefish Display Manager"  /var/lib/cutefish-greeter /sbin/nologin

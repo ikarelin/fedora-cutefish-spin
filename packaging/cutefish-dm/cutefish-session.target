@@ -1,0 +1,7 @@
+[Unit]
+Description=Cutefish graphical session
+DefaultDependencies=no
+RefuseManualStart=no
+RefuseManualStop=yes
+BindsTo=graphical-session.target
+Before=graphical-session.target
