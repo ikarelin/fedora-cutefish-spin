@@ -48,7 +48,7 @@ The published RPM set is under active integration and acceptance work. Package a
 - The first audited public packaging entries are `calculator`, `calendar`, `cutefish-disk-utility`, `cutefish-qt-plugins`, and `xdg-desktop-portal-cutefish`; remaining components are added only after their individual review gates pass.
 - The existing COPR package set predates completion of this public-repository migration. The COPR build source/cutover will be updated only after the public packaging tree is complete and validated.
 - Desktop integration and clean-install acceptance are still in progress.
-- Live/Install ISO builds are currently paused. No ISO download is offered as a release.
+- Public Live/Install Kickstart and build tooling are now included under `iso/`. The first new build is authorized after the public source migration is complete, but has not yet been run from this checkout. No ISO download is offered as a release.
 - The project follows the upstream Cutefish version and source-revision policy, with one continuous nightly development line.
 
 ## Upstream project
