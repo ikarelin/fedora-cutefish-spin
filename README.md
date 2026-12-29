@@ -45,7 +45,7 @@ The published RPM set is under active integration and acceptance work. Package a
 ## Project status
 
 - The 20 components in the current upstream Cutefish build order have been built and published for Fedora 45 in COPR. Their source packaging is being migrated into this repository after file-level technical, licensing, provenance, and security review.
-- The first audited public packaging entries are `xdg-desktop-portal-cutefish` and `calculator`; remaining components are added only after their individual review gates pass.
+- The first audited public packaging entries are `calculator`, `calendar`, `cutefish-disk-utility`, and `xdg-desktop-portal-cutefish`; remaining components are added only after their individual review gates pass.
 - The existing COPR package set predates completion of this public-repository migration. The COPR build source/cutover will be updated only after the public packaging tree is complete and validated.
 - Desktop integration and clean-install acceptance are still in progress.
 - Live/Install ISO builds are currently paused. No ISO download is offered as a release.
