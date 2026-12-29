@@ -14,6 +14,25 @@ Fedora Cutefish Spin combines Fedora's system base with the Cutefish desktop, Fe
 - Keep packaging, build instructions, and product documentation in one public repository.
 - Make the build process inspectable and repeatable.
 
+## Repository organization
+
+Fedora Cutefish Spin is maintained as **one product repository**, not as a collection of separate Git repositories for individual Cutefish components.
+
+Each supported component has its own directory inside the repository. Component-specific packaging files, Fedora patches, source-preparation scripts, and maintenance notes stay grouped together. Shared build infrastructure, manifests, system integration, documentation, and ISO configuration live in separate top-level directories.
+
+The intended packaging layout is:
+
+```text
+packaging/
+  <component>/
+    <component>.spec
+    patches/
+    prepare-sources.sh
+    README.md
+```
+
+The exact files in a component directory depend on that component. The public repository will be populated only with files that have passed technical, licensing, provenance, and security review. Upstream projects remain independently maintained at their original locations; this repository contains Fedora's downstream packaging and integration work.
+
 ## Current platform
 
 - **Target:** Fedora Linux 45
