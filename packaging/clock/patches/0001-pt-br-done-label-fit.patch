@@ -1,0 +1,10 @@
+diff --git a/po/pt_BR.po b/po/pt_BR.po
+--- a/po/pt_BR.po
++++ b/po/pt_BR.po
+@@ -1,5 +1,5 @@
+ #: src/timers/timercard.cpp
+ msgid "Done"
+-msgstr "Concluído"
++msgstr "Pronto"
+ 
+ #: src/timers/timercard.cpp
