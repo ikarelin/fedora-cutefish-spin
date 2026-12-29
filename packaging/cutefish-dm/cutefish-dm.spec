@@ -11,6 +11,7 @@ Source3:        cutefish_dm.te
 Source4:        cutefish_dm.fc
 Source5:        cutefish-session.target
 Source6:        cutefish-session-shutdown.target
+Source7:        LICENSE.fedora-patch
 Patch0:         fedora-pam.patch
 
 BuildRequires:  cutefish-toolkit-devel
