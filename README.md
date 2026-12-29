@@ -44,8 +44,9 @@ The published RPM set is under active integration and acceptance work. Package a
 
 ## Project status
 
-- The 20 components in the current upstream Cutefish build order have been built and published for Fedora 45 in COPR.
-- Fedora-specific packaging and integration are maintained in this repository.
+- The 20 components in the current upstream Cutefish build order have been built and published for Fedora 45 in COPR. Their source packaging is being migrated into this repository after file-level technical, licensing, provenance, and security review.
+- The first audited public packaging entry is `xdg-desktop-portal-cutefish`; remaining components are added only after their individual review gates pass.
+- The existing COPR package set predates completion of this public-repository migration. The COPR build source/cutover will be updated only after the public packaging tree is complete and validated.
 - Desktop integration and clean-install acceptance are still in progress.
 - Live/Install ISO builds are currently paused. No ISO download is offered as a release.
 - The project follows the upstream Cutefish version and source-revision policy, with one continuous nightly development line.

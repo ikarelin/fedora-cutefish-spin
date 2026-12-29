@@ -1,0 +1,8 @@
+# Local build and source-preparation output
+.work/
+artifacts/
+build/
+results/
+*.rpm
+*.src.rpm
+*.log
