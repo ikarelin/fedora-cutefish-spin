@@ -20,6 +20,7 @@ index 91d041f..4e14787 100644
 +{
 +    if (glyphs.empty() || pixelSize <= 0 || !std::isfinite(pixelSize))
 +        return {};
++
 +    std::unique_ptr<SkStreamAsset> stream = SkStream::MakeFromFile(path.c_str());
 +    if (!stream)
 +        return {};
@@ -27,20 +28,24 @@ index 91d041f..4e14787 100644
 +            std::move(stream), SkFontArguments().setCollectionIndex(index));
 +    if (!typeface)
 +        return {};
++
 +    SkFont font(typeface, SkScalar(pixelSize));
 +    font.setEdging(SkFont::Edging::kAntiAlias);
 +    font.setHinting(SkFontHinting::kNone);
 +    font.setSubpixel(true);
++
 +    std::vector<SkGlyphID> ids;
 +    std::vector<SkRect> glyphBounds(glyphs.size());
 +    ids.reserve(glyphs.size());
 +    for (const PositionedGlyph& glyph : glyphs)
 +        ids.push_back(glyph.id);
++
 +    SkPaint paint;
 +    paint.setAntiAlias(true);
 +    paint.setColor(color.argb());
 +    font.getBounds(SkSpan<const SkGlyphID>(ids.data(), ids.size()),
 +                   SkSpan<SkRect>(glyphBounds.data(), glyphBounds.size()), &paint);
++
 +    SkRect ink = SkRect::MakeEmpty();
 +    for (size_t i = 0; i < glyphs.size(); ++i) {
 +        if (glyphBounds[i].isEmpty())
@@ -50,15 +55,18 @@ index 91d041f..4e14787 100644
 +    }
 +    if (ink.isEmpty())
 +        return {};
++
 +    const SkIRect bounds = ink.roundOut();
 +    Bitmap bitmap(bounds.width(), bounds.height(), Bitmap::Format::Argb32Premultiplied);
 +    if (bitmap.isNull())
 +        return {};
++
 +    SkBitmap target;
 +    if (!target.installPixels(SkImageInfo::Make(bitmap.width(), bitmap.height(),
 +                                                kBGRA_8888_SkColorType, kPremul_SkAlphaType),
 +                              bitmap.bits(), bitmap.stride()))
 +        return {};
++
 +    SkTextBlobBuilder builder;
 +    const auto& run = builder.allocRunPos(font, static_cast<int>(glyphs.size()));
 +    for (size_t i = 0; i < glyphs.size(); ++i) {
@@ -70,6 +78,7 @@ index 91d041f..4e14787 100644
 +    const sk_sp<SkTextBlob> blob = builder.make();
 +    if (!blob)
 +        return {};
++
 +    SkCanvas canvas(target);
 +    canvas.drawTextBlob(blob, 0, 0, paint);
 +    return {std::move(bitmap), {double(bounds.left()), double(bounds.top())}};
@@ -93,24 +102,31 @@ index 1373585..9645add 100644
  #include <string_view>
  #include <utility>
 @@ -64,6 +66,28 @@ std::vector<std::string> installedFontFiles(const FontFace& face);
+ // without an Application.
  Bitmap renderFontGlyphs(const std::string& path, int index, const std::string& text, double pixelSize, Color color);
  
++// A glyph already shaped by the caller, at its baseline origin in device pixels.
 +struct PositionedGlyph
 +{
 +    uint16_t id = 0;
 +    PointF position;
 +};
 +
++// A positioned run rendered to a premultiplied bitmap. The origin is the
++// bitmap's top-left in the same device-pixel coordinates as the glyphs.
 +struct GlyphRunBitmap
 +{
 +    Bitmap bitmap;
 +    PointF origin;
 +};
 +
++// Draw already-shaped glyph IDs without reshaping their source text. This is
++// important for script shaping and emoji ZWJ sequences. pixelSize and
++// positions are both in device pixels; colour glyphs retain their palettes.
 +GlyphRunBitmap renderPositionedFontGlyphs(const std::string& path, int index,
 +                                           std::span<const PositionedGlyph> glyphs,
 +                                           double pixelSize, Color color);
 +
- // Text set in one face of a font file, in its glyphs alone: what the face
- // lacks shows as its missing glyph, never in another face.
+ // Text set in one face of a font file, in that face's glyphs alone: what the
+ // face lacks shows as its missing glyph, never in another font.
  class FontSample
