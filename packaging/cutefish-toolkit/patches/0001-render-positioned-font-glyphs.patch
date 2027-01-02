@@ -1,0 +1,116 @@
+diff --git a/src/ui/font_file.cpp b/src/ui/font_file.cpp
+index 91d041f..4e14787 100644
+--- a/src/ui/font_file.cpp
++++ b/src/ui/font_file.cpp
+@@ -18,6 +18,7 @@
+ #include "include/core/SkFontScanner.h"
+ #include "include/core/SkPaint.h"
+ #include "include/core/SkStream.h"
++#include "include/core/SkTextBlob.h"
+ #include "include/core/SkTypeface.h"
+ #include "include/ports/SkFontScanner_FreeType.h"
+ #include "modules/skparagraph/include/FontCollection.h"
+@@ -244,6 +245,76 @@ Bitmap renderFontGlyphs(const std::string& path, int index, const std::string& t
+     return bitmap;
+ }
+ 
++GlyphRunBitmap renderPositionedFontGlyphs(const std::string& path, int index,
++                                           std::span<const PositionedGlyph> glyphs,
++                                           double pixelSize, Color color)
++{
++    if (glyphs.empty() || pixelSize <= 0 || !std::isfinite(pixelSize))
++        return {};
++    std::unique_ptr<SkStreamAsset> stream = SkStream::MakeFromFile(path.c_str());
++    if (!stream)
++        return {};
++    const sk_sp<SkTypeface> typeface = SkFontScanner_Make_FreeType()->MakeFromStream(
++            std::move(stream), SkFontArguments().setCollectionIndex(index));
++    if (!typeface)
++        return {};
++    SkFont font(typeface, SkScalar(pixelSize));
++    font.setEdging(SkFont::Edging::kAntiAlias);
++    font.setHinting(SkFontHinting::kNone);
++    font.setSubpixel(true);
++    std::vector<SkGlyphID> ids;
++    std::vector<SkRect> glyphBounds(glyphs.size());
++    ids.reserve(glyphs.size());
++    for (const PositionedGlyph& glyph : glyphs)
++        ids.push_back(glyph.id);
++    SkPaint paint;
++    paint.setAntiAlias(true);
++    paint.setColor(color.argb());
++    font.getBounds(SkSpan<const SkGlyphID>(ids.data(), ids.size()),
++                   SkSpan<SkRect>(glyphBounds.data(), glyphBounds.size()), &paint);
++    SkRect ink = SkRect::MakeEmpty();
++    for (size_t i = 0; i < glyphs.size(); ++i) {
++        if (glyphBounds[i].isEmpty())
++            continue;
++        glyphBounds[i].offset(SkScalar(glyphs[i].position.x), SkScalar(glyphs[i].position.y));
++        ink.join(glyphBounds[i]);
++    }
++    if (ink.isEmpty())
++        return {};
++    const SkIRect bounds = ink.roundOut();
++    Bitmap bitmap(bounds.width(), bounds.height(), Bitmap::Format::Argb32Premultiplied);
++    if (bitmap.isNull())
++        return {};
++    SkBitmap target;
++    if (!target.installPixels(SkImageInfo::Make(bitmap.width(), bitmap.height(),
++                                                kBGRA_8888_SkColorType, kPremul_SkAlphaType),
++                              bitmap.bits(), bitmap.stride()))
++        return {};
++    SkTextBlobBuilder builder;
++    const auto& run = builder.allocRunPos(font, static_cast<int>(glyphs.size()));
++    for (size_t i = 0; i < glyphs.size(); ++i) {
++        run.glyphs[i] = ids[i];
++        run.points()[i] = SkPoint::Make(
++                SkScalar(glyphs[i].position.x - bounds.left()),
++                SkScalar(glyphs[i].position.y - bounds.top()));
++    }
++    const sk_sp<SkTextBlob> blob = builder.make();
++    if (!blob)
++        return {};
++    SkCanvas canvas(target);
++    canvas.drawTextBlob(blob, 0, 0, paint);
++    return {std::move(bitmap), {double(bounds.left()), double(bounds.top())}};
++}
++
+ struct FontSample::Private
+ {
+     struct Line
+diff --git a/src/ui/font_file.h b/src/ui/font_file.h
+index 1373585..9645add 100644
+--- a/src/ui/font_file.h
++++ b/src/ui/font_file.h
+@@ -3,7 +3,9 @@
+ 
+ #pragma once
+ 
++#include <cstdint>
+ #include <memory>
++#include <span>
+ #include <string>
+ #include <string_view>
+ #include <utility>
+@@ -64,6 +66,28 @@ std::vector<std::string> installedFontFiles(const FontFace& face);
+ Bitmap renderFontGlyphs(const std::string& path, int index, const std::string& text, double pixelSize, Color color);
+ 
++struct PositionedGlyph
++{
++    uint16_t id = 0;
++    PointF position;
++};
++
++struct GlyphRunBitmap
++{
++    Bitmap bitmap;
++    PointF origin;
++};
++
++GlyphRunBitmap renderPositionedFontGlyphs(const std::string& path, int index,
++                                           std::span<const PositionedGlyph> glyphs,
++                                           double pixelSize, Color color);
++
+ // Text set in one face of a font file, in its glyphs alone: what the face
+ // lacks shows as its missing glyph, never in another face.
+ class FontSample
