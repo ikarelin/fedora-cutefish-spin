@@ -1,8 +1,8 @@
 Name:           cutefish-framework
 Version:        1.0+git20261227180457.60d51bc
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        Shared system APIs for the Cutefish desktop
-License:        BSD-3-Clause AND Apache-2.0 AND MIT AND BSL-1.0 AND FTL AND LicenseRef-AGG-2.3 AND LicenseRef-Matt-McCutchen-Public-Domain
+License:        BSD-3-Clause AND (Apache-2.0 WITH LLVM-exception OR BSL-1.0) AND MIT AND FTL AND LicenseRef-AGG-2.3 AND LicenseRef-Matt-McCutchen-Public-Domain
 URL:            https://github.com/cutefishos/cutefish-framework
 Source0:        cutefish-framework-%{version}.tar.gz
 
@@ -95,9 +95,8 @@ done
 %{_libdir}/cmake/CutefishPdf/
 
 %changelog
-* Sat Jan 02 2027 Fedora Cutefish Project <noreply@example.invalid> - 1.0+git20261227180457.60d51bc-3
-- Preserve the bundled FreeType FTL notice and declare the complete bundled license set
-- Harden source preparation cleanup to a fixed repository-owned work directory
+* Sat Jan 02 2027 Fedora Cutefish Project <noreply@example.invalid> - 1.0+git20261227180457.60d51bc-4
+- Express Dragonbox's Apache-2.0 WITH LLVM-exception OR BSL-1.0 dual license accurately
 
 * Mon Dec 28 2026 Fedora Cutefish Project <noreply@example.invalid> - 1.0+git20261227180457.60d51bc-2
 - Package the PDF thumbnailer executable and its shared-mime thumbnailer registration
