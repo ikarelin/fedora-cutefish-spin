@@ -63,9 +63,15 @@ output="$OUTPUT_DIR/cutefish-core-1.0+git20261227150122.5db7496.tar.gz"
 tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" \
   --owner=0 --group=0 --numeric-owner \
   -C "$WORKDIR" -cf - core | gzip -n > "$output"
-sha256sum "$output" > "$output.sha256"
+actual_sha256="$(sha256sum "$output" | awk '{print $1}')"
+expected_sha256="29fbc1fdde4e13a9fbaf25718d29e7fae8aed1447e6cc7245d2fffc111019a7a"
+if [[ "$actual_sha256" != "$expected_sha256" ]]; then
+  echo "ERROR: normalized Source0 SHA-256 mismatch: $actual_sha256" >&2
+  exit 1
+fi
+printf '%s  %s\\n' "$actual_sha256" "$(basename "$output")" > "$output.sha256"
 
-printf 'Repository: %s\nCommit: %s\nArchive: %s\n' \
+printf 'Repository: %s\\nCommit: %s\\nArchive: %s\\n' \
   "$UPSTREAM_URL" "$UPSTREAM_COMMIT" "$ARCHIVE_URL" \
   > "$OUTPUT_DIR/cutefish-core-source-pins.txt"
 
